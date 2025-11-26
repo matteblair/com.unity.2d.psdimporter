@@ -15,6 +15,7 @@ using UnityEditor.U2D.Common;
 using UnityEditor.U2D.Sprites;
 using UnityEngine.U2D;
 using UnityEngine.Scripting.APIUpdating;
+using UnityEngine.UI;
 
 #if ENABLE_2D_TILEMAP_EDITOR
 using UnityEditor.Tilemaps;
@@ -166,6 +167,9 @@ namespace UnityEditor.U2D.PSD
         ELayerMappingOption m_ProposedLayerMappingOption = ELayerMappingOption.Unknown;
         [SerializeField]
         bool m_GeneratePhysicsShape = false;
+
+        [SerializeField]
+        private bool m_CreateCanvasObjects = false;
 
         [SerializeField]
         bool m_PaperDollMode = false;
@@ -1077,7 +1081,7 @@ namespace UnityEditor.U2D.PSD
                 if (psdData.gameObject != null)
                 {
                     psdData.gameObject.transform.SetParent(root);
-                    psdData.gameObject.transform.SetSiblingIndex(root.childCount - 1);
+                    psdData.gameObject.transform.SetSiblingIndex(m_CreateCanvasObjects ? 0 : root.childCount - 1);
                 }
             }
         }
@@ -1229,6 +1233,11 @@ namespace UnityEditor.U2D.PSD
                 root.transform.SetSiblingIndex(0);
                 root.name = assetname + "_GO";
 
+                if (m_CreateCanvasObjects)
+                {
+                    root.AddComponent<RectTransform>();
+                }
+
 #if ENABLE_2D_ANIMATION
                 CharacterData currentCharacterData = config.characterData;
                 SpriteLibraryAsset spriteLib = producedAsset.spriteLibraryAsset;
@@ -1249,12 +1258,12 @@ namespace UnityEditor.U2D.PSD
                     GUID layerSpriteID = l.spriteID;
                     Sprite sprite = sprites.FirstOrDefault(x => x.GetSpriteID() == layerSpriteID);
                     SpriteMetaData spriteMetaData = spriteImportData.FirstOrDefault(x => x.spriteID == layerSpriteID);
+                    if (m_CreateCanvasObjects && l.gameObject != null)
+                    {
+                        l.gameObject.AddComponent<RectTransform>();
+                    }
                     if (sprite != null && spriteMetaData != null && l.gameObject != null)
                     {
-                        SpriteRenderer spriteRenderer = l.gameObject.AddComponent<SpriteRenderer>();
-                        spriteRenderer.sprite = sprite;
-                        spriteRenderer.sortingOrder = psdLayers.Count - i;
-
                         Vector2 pivot = spriteMetaData.pivot;
                         pivot.x *= spriteMetaData.rect.width;
                         pivot.y *= spriteMetaData.rect.height;
@@ -1264,7 +1273,21 @@ namespace UnityEditor.U2D.PSD
                         spritePosition.y += pivot.y;
                         spritePosition *= (config.definitionScale / sprite.pixelsPerUnit);
 
-                        l.gameObject.transform.position = new Vector3(spritePosition.x, spritePosition.y, 0f);
+                        if (m_CreateCanvasObjects)
+                        {
+                            Image canvasImage = l.gameObject.AddComponent<Image>();
+                            canvasImage.sprite = sprite;
+                            canvasImage.rectTransform.sizeDelta = spriteMetaData.rect.size * (definitionScale / sprite.pixelsPerUnit);
+                            canvasImage.rectTransform.pivot = spriteMetaData.pivot;
+                            canvasImage.rectTransform.anchoredPosition = spritePosition;
+                        }
+                        else
+                        {
+                            SpriteRenderer spriteRenderer = l.gameObject.AddComponent<SpriteRenderer>();
+                            spriteRenderer.sprite = sprite;
+                            spriteRenderer.sortingOrder = psdLayers.Count - i;
+                            l.gameObject.transform.position = new Vector3(spritePosition.x, spritePosition.y, 0f);
+                        }
 
 #if ENABLE_2D_ANIMATION
                         if (characterSkeleton != null)
@@ -1299,15 +1322,28 @@ namespace UnityEditor.U2D.PSD
                 }
 
                 Rect prefabBounds = new Rect(0, 0, config.canvasSize.x / config.pixelsPerUnit, config.canvasSize.y / config.pixelsPerUnit);
-                Vector3 docPivot = (Vector3)ImportUtilities.GetPivotPoint(prefabBounds, documentAlignment, documentPivot);
+                Vector2 docPivot2d = ImportUtilities.GetPivotPoint(prefabBounds, documentAlignment, m_DocumentPivot);
+                Vector3 docPivot = (Vector3)docPivot2d;
+                
+                if (root.TryGetComponent(out RectTransform rectTransform))
+                {
+                    rectTransform.sizeDelta = prefabBounds.size;
+                    rectTransform.pivot = docPivot2d / prefabBounds.size;
+                }
+                
                 for (int i = 0; i < psdLayers.Count; ++i)
                 {
                     PSDLayer l = psdLayers[i];
-                    if (l.gameObject == null || l.gameObject.GetComponent<SpriteRenderer>() == null)
+                    if (l.gameObject == null)
                         continue;
-                    Vector3 p = l.gameObject.transform.localPosition;
-                    p -= docPivot;
-                    l.gameObject.transform.localPosition = p;
+                    if (l.gameObject.GetComponent<SpriteRenderer>() != null)
+                    {
+                        l.gameObject.transform.localPosition -= docPivot;
+                    }
+                    else if (l.gameObject.TryGetComponent(out Image image))
+                    {
+                        image.rectTransform.anchoredPosition -= docPivot2d;
+                    }
                 }
                 for (int i = 0; i < boneGOs.Length; ++i)
                 {
