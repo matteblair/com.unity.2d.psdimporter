@@ -159,7 +159,7 @@ namespace UnityEditor.U2D.PSD
         [SerializeField]
         Vector2 m_DocumentPivot = Vector2.zero;
         [SerializeField]
-        SpriteAlignment m_DocumentAlignment = SpriteAlignment.BottomCenter;
+        SpriteAlignment m_DocumentAlignment = SpriteAlignment.Center;
         [SerializeField]
         bool m_ImportHiddenLayers = false;
         [SerializeField]
