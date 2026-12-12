@@ -1081,7 +1081,7 @@ namespace UnityEditor.U2D.PSD
                 if (psdData.gameObject != null)
                 {
                     psdData.gameObject.transform.SetParent(root);
-                    psdData.gameObject.transform.SetSiblingIndex(m_CreateCanvasObjects ? 0 : root.childCount - 1);
+                    psdData.gameObject.transform.SetSiblingIndex(config.createCanvasObjects ? 0 : root.childCount - 1);
                 }
             }
         }
@@ -1233,7 +1233,7 @@ namespace UnityEditor.U2D.PSD
                 root.transform.SetSiblingIndex(0);
                 root.name = assetname + "_GO";
 
-                if (m_CreateCanvasObjects)
+                if (config.createCanvasObjects)
                 {
                     root.AddComponent<RectTransform>();
                 }
@@ -1258,13 +1258,13 @@ namespace UnityEditor.U2D.PSD
                     GUID layerSpriteID = l.spriteID;
                     Sprite sprite = sprites.FirstOrDefault(x => x.GetSpriteID() == layerSpriteID);
                     SpriteMetaData spriteMetaData = spriteImportData.FirstOrDefault(x => x.spriteID == layerSpriteID);
-                    if (m_CreateCanvasObjects && l.gameObject != null)
+                    if (config.createCanvasObjects && l.gameObject != null)
                     {
                         var layerRectTransform = l.gameObject.AddComponent<RectTransform>();
                         if (l.isGroup)
                         {
                             var pivot = new Vector2(l.width, l.height) * 0.5f;
-                            float scale = definitionScale;
+                            float scale = config.definitionScale;
                             layerRectTransform.position = (l.layerPosition + pivot) * scale;
                             layerRectTransform.sizeDelta = new Vector2(l.width * scale, l.height * scale);
                         }
@@ -1280,11 +1280,11 @@ namespace UnityEditor.U2D.PSD
                         spritePosition.y += pivot.y;
                         spritePosition *= (config.definitionScale / sprite.pixelsPerUnit);
 
-                        if (m_CreateCanvasObjects)
+                        if (config.createCanvasObjects)
                         {
                             Image canvasImage = l.gameObject.AddComponent<Image>();
                             canvasImage.sprite = sprite;
-                            canvasImage.rectTransform.sizeDelta = spriteMetaData.rect.size * (definitionScale / sprite.pixelsPerUnit);
+                            canvasImage.rectTransform.sizeDelta = spriteMetaData.rect.size * (config.definitionScale / sprite.pixelsPerUnit);
                             canvasImage.rectTransform.pivot = spriteMetaData.pivot;
                             canvasImage.rectTransform.position = spritePosition;
                         }
@@ -1329,7 +1329,7 @@ namespace UnityEditor.U2D.PSD
                 }
 
                 Rect prefabBounds = new Rect(0, 0, config.canvasSize.x / config.pixelsPerUnit, config.canvasSize.y / config.pixelsPerUnit);
-                Vector2 docPivot2d = ImportUtilities.GetPivotPoint(prefabBounds, documentAlignment, m_DocumentPivot);
+                Vector2 docPivot2d = ImportUtilities.GetPivotPoint(prefabBounds, documentAlignment, documentPivot);
                 Vector3 docPivot = (Vector3)docPivot2d;
                 
                 if (root.TryGetComponent(out RectTransform rectTransform))

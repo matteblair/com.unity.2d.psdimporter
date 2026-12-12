@@ -26,6 +26,7 @@ namespace UnityEditor.U2D.PSD
         IReadOnlyList<IPSDLayerImportSettingRecord> layerImportSettings { get; }
         bool importHiddenLayers { get; }
         bool generatePhysicsShape { get; }
+        bool createCanvasObjects { get; }
         float definitionScale { get; }
         float pixelsPerUnit { get; }
         ISpritePhysicsOutlineDataProvider physicsOutlineDataProvider { get; }
@@ -77,6 +78,7 @@ namespace UnityEditor.U2D.PSD
         IReadOnlyList<IPSDLayerImportSettingRecord> IImportConfigProvider.layerImportSettings => m_PSDLayerImportSetting;
         bool IImportConfigProvider.importHiddenLayers => m_ImportHiddenLayers;
         bool IImportConfigProvider.generatePhysicsShape => m_GeneratePhysicsShape;
+        bool IImportConfigProvider.createCanvasObjects => m_CreateCanvasObjects;
         ISpritePhysicsOutlineDataProvider IImportConfigProvider.physicsOutlineDataProvider => GetDataProvider<ISpritePhysicsOutlineDataProvider>();
         IReadOnlyList<SpriteMetaData> IImportConfigProvider.spriteMetaData => GetStoredSpriteRectData();
         Action<LogType, string> IImportConfigProvider.logger => Logger;
